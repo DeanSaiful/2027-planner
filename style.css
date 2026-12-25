@@ -225,11 +225,14 @@ input[type=range]{width:100%;accent-color:var(--acc-ink);height:30px}
   .nav a{transition:background-color .25s,color .25s}
   @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   #main.enter{animation:viewIn .4s cubic-bezier(.2,.7,.3,1) backwards}
-  /* welcome scene. --at keeps everything where it was when the page redraws */
+  /* welcome scenes. --at keeps everything where it was when the page redraws */
   @keyframes slide{to{transform:translateX(600px)}}
   .h1{animation:slide 60s linear var(--at) infinite}
   .h2{animation:slide 38s linear var(--at) infinite}
-  .h3{animation:slide 24s linear var(--at) infinite}
+  .front{animation:slide 24s linear var(--at) infinite}
+  @keyframes sway{from{transform:skewX(-8deg)}to{transform:skewX(8deg)}}
+  .blade{animation:sway 2.4s ease-in-out calc(var(--at) - var(--d)) infinite alternate}
+  .flower{animation:sway 3.2s ease-in-out calc(var(--at) - var(--d)) infinite alternate}
   @keyframes drift{from{transform:translateX(-140px)}to{transform:translateX(1240px)}}
   .c1{animation:drift 48s linear calc(var(--at) - 34s) infinite}
   .c2{animation:drift 66s linear calc(var(--at) - 26s) infinite}
@@ -246,8 +249,28 @@ input[type=range]{width:100%;accent-color:var(--acc-ink);height:30px}
   .plane{animation:fly 17s linear calc(var(--at) - 8s) infinite}
   @keyframes bob{from{transform:translateY(-5px) rotate(-3deg)}to{transform:translateY(6px) rotate(3deg)}}
   .bob{animation:bob 1.7s ease-in-out var(--at) infinite alternate}
-  @keyframes dash{to{stroke-dashoffset:28}}
-  .trail{animation:dash 1.2s linear infinite}
+  .w1{animation:slide 30s linear var(--at) infinite}
+  .w2{animation:slide 20s linear var(--at) infinite reverse}
+  .w3{animation:slide 14s linear var(--at) infinite}
+  @keyframes sail{from{transform:translate(500px,150px)}to{transform:translate(860px,150px)}}
+  .boat{animation:sail 40s ease-in-out calc(var(--at) - 14s) infinite alternate}
+  @keyframes palmsway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+  .fronds{animation:palmsway 3s ease-in-out calc(var(--at) - var(--d)) infinite alternate}
+  @keyframes gull{from{transform:translate(500px,70px)}to{transform:translate(1250px,40px)}}
+  .g1{animation:gull 26s linear calc(var(--at) - 6s) infinite}
+  .g2{animation:gull 32s linear calc(var(--at) - 18s) infinite}
+  .skyb{animation:slide 120s linear var(--at) infinite}
+  .skyf{animation:slide 70s linear var(--at) infinite}
+  @keyframes drive{from{transform:translate(-60px,202px)}to{transform:translate(1260px,202px)}}
+  .car1{animation:drive 11s linear calc(var(--at) - 9s) infinite}
+  .car2{animation:drive 16s linear calc(var(--at) - 5s) infinite reverse}
+  @keyframes blink{50%{opacity:.2}}
+  .beacon{animation:blink 1.4s steps(1) var(--at) infinite}
+  .v3{animation:slide 40s linear var(--at) infinite}
+  @keyframes kite{0%,100%{transform:translate(560px,60px) rotate(-6deg)}50%{transform:translate(590px,46px) rotate(6deg)}}
+  .wau{animation:kite 6s ease-in-out var(--at) infinite}
+  @keyframes glow{from{opacity:.1}to{opacity:1}}
+  .fflies circle{animation:glow 1.8s ease-in-out calc(var(--at) - var(--n) * .4s) infinite alternate}
 }
 
 /* Journal tab: warm paper look on this page only */
@@ -343,23 +366,69 @@ input[type=file]::file-selector-button:hover{background:var(--acc);color:var(--o
 @supports(padding:env(safe-area-inset-bottom)){main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}}
 
 /* welcome banner */
-.welcome{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r);padding:26px 24px 74px;color:var(--on);background:linear-gradient(#cfc6ff,var(--peach))}
+.welcome{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r);padding:26px 24px 74px;color:var(--on)}
 .welcome.morning{background:linear-gradient(#ffeec2,var(--peach))}
 .welcome.afternoon{background:linear-gradient(#d3e4ff,#f3efff)}
+.welcome.evening{background:linear-gradient(#f9b98f,#f6ddd4)}
+.welcome.night{background:linear-gradient(#3b3566,#6b5fa8);color:#fffefa}
 .scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.h1{fill:#b9aef6}.h2{fill:#f7bfa3}.h3{fill:#cfe86a}
+/* sky */
 .cloud{fill:#fffefa;opacity:.85}
 .c1{transform:translateX(840px)}.c2{transform:translateX(400px)}.c3{transform:translateX(960px)}   /* where things rest when motion is off */
-.plane{transform:translate(800px,100px)}
-.wing{fill:#fffefa}.fold{fill:#a99dff}
-.trail{fill:none;stroke:#fffefa;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:6 8}
 .sun{fill:#ffd257}
 .rays{fill:none;stroke:#ffd257;stroke-width:9;stroke-dasharray:4 20.08;transform-origin:1070px 66px}
 .moon{fill:#fff3bf;transform-origin:1070px 66px}
 .stars circle{fill:#fffefa;transform-box:fill-box;transform-origin:center}
 .shoot{fill:none;stroke:#fffefa;stroke-width:3;stroke-linecap:round;opacity:0}
-.evening .sun,.morning .moon,.afternoon .moon,.morning .stars,.afternoon .stars{display:none}
-@media(max-width:600px){.sky{transform:translate(567px,-4px) scale(.55)}}   /* small and in the corner, clear of the name */
+.evening .sun{fill:#ffa04d;transform:translateY(38px)}.evening .rays{stroke:#ffa04d}
+.night .sun,.welcome:not(.night) :is(.moon,.stars){display:none}
+/* meadow */
+.h1{fill:#b9aef6}.h2{fill:#f7bfa3}.h3{fill:#cfe86a}
+.plane{transform:translate(800px,100px)}
+.wing{fill:#fffefa}.fold{fill:#a99dff}
+.trail{fill:none;stroke:#fffefa;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:6 8}
+.blade,.flower{transform-origin:0 196px}
+.blade{fill:none;stroke-width:2;stroke-linecap:round}
+.stem{fill:none;stroke:#7fb52e;stroke-width:1.6;stroke-linecap:round}
+/* beach */
+.sea{fill:#9fd3e8}.sand{fill:#f6dcae}.shells{fill:#ffd5c4}
+.wave{fill:none;stroke:#fffefa;stroke-width:2.5;stroke-linecap:round;opacity:.75}
+.boat{transform:translate(620px,150px)}
+.hull{fill:#b5644a}.mast{stroke:#7a5a48;stroke-width:2}.sail{fill:#fffefa}.sail2{fill:#ffd5c4}
+.trunk{fill:none;stroke:#b88b5e;stroke-width:6;stroke-linecap:round}.fronds{fill:#7fb52e}.coco{fill:#8a5a3a}
+.gull{fill:none;stroke:#5c616d;stroke-width:2;stroke-linecap:round}.g1{transform:translate(700px,60px)}.g2{transform:translate(760px,80px)}
+/* city */
+.skyb{fill:#cfc6f6}.bld{fill:#ada3ec}.wins rect{fill:#fffefa;opacity:.55}
+.tower{fill:#9a8fe0}.beacon{fill:#ff8a7a}
+.road{fill:#8c86b3}.lane{stroke:#fffefa;stroke-width:2;stroke-dasharray:14 14;opacity:.8}
+.car1{fill:#ffb38a;transform:translate(1130px,202px)}.car2{fill:#d9f36a;transform:translate(800px,202px)}.tyre{fill:#3b3566}
+/* village */
+.v1{fill:#b5dc8a}.v2{fill:#cfe86a}.v3{fill:#b5dc4e}.paddy{fill:none;stroke:#9ccf3d;stroke-width:1.5;opacity:.7}
+.stilt,.stairs{fill:none;stroke:#7a5a48;stroke-width:3}.roof{fill:#b5644a}.door{fill:#8a5a3a}.pane{fill:#fff3bf}
+.wau{transform:translate(560px,60px)}
+.wbody{fill:#f2a9c9}.wtail{fill:#ffd257}.wtail2{fill:#a99dff}.string{fill:none;stroke:#5c616d;stroke-width:1;opacity:.6}
+.fflies{fill:#ffe07a}.welcome:not(.night) .fflies{display:none}
+/* evening and night colours */
+.evening .sea{fill:#f3a98a}.evening .lit{fill:#ffd257;opacity:.9}
+.night .cloud{opacity:.2}.night .wing{fill:#d5d0ea}
+.night .h1{fill:#7e72c4}.night .h2{fill:#b98aa0}.night .h3{fill:#8fb24a}.night .petals{opacity:.6}.night .blade{opacity:.6}
+.night .sea{fill:#4a5a96}.night .sand{fill:#b8a3a8}.night .wave{opacity:.4}.night .fronds{fill:#4f7a3a}.night .trunk{stroke:#8a6a52}.night .gull,.night .string{stroke:#c9c2ea}
+.night .sail{fill:#d5d0ea}.night .sail2{fill:#cbaab0}
+.night .skyb{fill:#4b4580}.night .bld{fill:#3b3566}.night .wins rect{opacity:.15}.night .wins .lit{fill:#ffd257;opacity:1}
+.night .road{fill:#2e2a4f}.night .tower{fill:#5a5394}.night .lane{opacity:.4}.night .tyre{fill:#17152b}
+.night .v1{fill:#5f7a4a}.night .v2{fill:#7a9a3a}.night .v3{fill:#6a8a32}.night .paddy{stroke:#8fb24a}
+.night .house{filter:brightness(.72)}.night .pane{fill:#ffe07a;filter:brightness(1.35)}
+/* a veil in the sky's colour behind the words, where the picture gets busy */
+.welcome{--veil:#fde9cca6}.afternoon{--veil:#e4ecffa6}.evening{--veil:#f8c9aca6}.night{--veil:#463e74e0}
+.sc-city::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,var(--veil) 34%,transparent 58%)}
+@media(max-width:600px){   /* phones only see the right-hand part of the picture, so bring things into it. The veil has a gap for the sun and moon */
+  .sky{transform:translate(567px,-4px) scale(.55)}
+  .evening .sun{transform:translateY(12px)}
+  .nearer{transform:translateX(215px)}
+  .kitespot{transform:translate(790px,62px) scale(.68)}
+  .welcome::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--veil) calc(100% - 74px),transparent calc(100% - 46px));
+    -webkit-mask:radial-gradient(circle at calc(100% - 46px) 38px,transparent 31px,#000 42px);mask:radial-gradient(circle at calc(100% - 46px) 38px,transparent 31px,#000 42px)}
+}
 .wkick{margin:0;font-weight:600;opacity:.75}
 .wname{margin:4px 0 6px;font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:800;overflow-wrap:anywhere}
 .wsub{margin:0;opacity:.85}

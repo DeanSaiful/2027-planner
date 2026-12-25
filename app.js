@@ -256,20 +256,85 @@ function miniMonth(m) {
   return `<a class="mini" href="#month-${m}"><h3>${MONTHS[m - 1]}</h3><div class="g">${cells}</div></a>`;
 }
 
-/* ---------- the moving landscape behind the welcome message ----------
-   Drawn here, moved in style.css. The hills repeat every 600 units, so they can slide for ever. */
-const hill = (cls, y, h) => `<path class="hill ${cls}" d="M-600 ${y}${[0, 1, 2, 3].map(() => `q150 ${-h} 300 0t300 0`).join('')}V240H-600Z"/>`;
-const puff = (cls, y, s) => `<g class="cloud ${cls}"><path transform="translate(0 ${y}) scale(${s})" d="M20 40a18 18 0 0 1 4-35.5a26 26 0 0 1 48-4a20 20 0 0 1 32 12a14 14 0 0 1 0 27.5z"/></g>`;
-const SCENE = `<svg class="scene" viewBox="0 0 1200 210" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
-  <g class="stars">${[[560, 34, 2], [650, 78, 1.5], [720, 26, 2.5], [800, 62, 1.5], [870, 24, 2], [930, 88, 2], [985, 40, 1.5], [1130, 30, 2], [1165, 96, 2.5], [1010, 108, 1.5]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="--n:${i}"/>`).join('')}
+/* ---------- the moving scenes behind the welcome message ----------
+   Drawn here, coloured and moved in style.css. Moving layers repeat every 600 units, so they can slide for ever. */
+const SCENES = (() => {
+  let seed = 11;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;   // same "random" picture every time
+  const f1 = n => n.toFixed(1);
+  const copies = inner => [-600, 0, 600].map(o => `<g transform="translate(${o} 0)">${inner}</g>`).join('');
+  const hill = (cls, y, h) => `<path class="${cls}" d="M-600 ${y}${[0, 1, 2, 3].map(() => `q150 ${-h} 300 0t300 0`).join('')}V240H-600Z"/>`;
+  const puff = (cls, y, s) => `<g class="cloud ${cls}"><path transform="translate(0 ${y}) scale(${s})" d="M20 40a18 18 0 0 1 4-35.5a26 26 0 0 1 48-4a20 20 0 0 1 32 12a14 14 0 0 1 0 27.5z"/></g>`;
+  const palm = (x, s, d) => `<g transform="translate(${x} 196) scale(${s})"><path class="trunk" d="M0 0C4-30 2-60 14-92"/><g transform="translate(14 -92)"><g class="fronds" style="--d:${d}s"><path d="M0 0C-20-14-40-6-50 8C-34-4-18-4 0 0z"/><path d="M0 0C-10-22-30-26-42-20C-26-18-12-12 0 0z"/><path d="M0 0C16-20 38-20 48-8C32-14 16-10 0 0z"/><path d="M0 0C20-8 40 2 46 18C32 4 16 2 0 0z"/><path d="M0 0C4-22 16-34 28-36C18-26 8-14 0 0z"/></g></g><circle class="coco" cx="12" cy="-88" r="3.5"/><circle class="coco" cx="18" cy="-87" r="3"/></g>`;
+
+  const sky = `<g class="stars">${[[560, 34, 2], [650, 78, 1.5], [720, 26, 2.5], [800, 62, 1.5], [870, 24, 2], [930, 88, 2], [985, 40, 1.5], [1130, 30, 2], [1165, 96, 2.5], [1010, 108, 1.5]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="--n:${i}"/>`).join('')}
     <path class="shoot" d="M0 0L-70 -26"/></g>
   <g class="sky"><g class="sun"><circle class="rays" cx="1070" cy="66" r="46"/><circle cx="1070" cy="66" r="32"/></g>
   <path class="moon" d="M1078 32a36 36 0 1 0 30 54a30 30 0 0 1-30-54z"/></g>
-  ${puff('c1', 22, 1)}${puff('c2', 66, .7)}${puff('c3', 12, .55)}
-  ${hill('h1', 168, 52)}${hill('h2', 182, 40)}
+  ${puff('c1', 22, 1)}${puff('c2', 66, .7)}${puff('c3', 12, .55)}`;
+
+  // meadow: grass and flowers stand on the front hill. They sway in a few mixed groups, which is much lighter than moving each one
+  const ground = x => { const t = x % 300 / 300; return 196 + (x < 300 ? -60 : 60) * t * (1 - t); };
+  const grass = ['', '', '', ''], flowers = ['', '', ''];
+  for (let i = 0; i < 86; i++) {
+    const x = Math.min(599, i * 7 + rnd() * 4), h = 9 + rnd() * 10, lean = (rnd() - .5) * 8;
+    grass[i % 4] += `<path stroke="${rnd() < .5 ? '#9ccf3d' : '#b5dc4e'}" d="M${f1(x)} ${f1(ground(x) + 3)}q${f1(lean / 2)} ${f1(-h / 2)} ${f1(lean)} ${f1(-h)}"/>`;
+  }
+  const petals = [['#e4e0ff', '#ffd257'], ['#f6c9bb', '#fff3bf'], ['#ffb38a', '#fffefa'], ['#fffefa', '#ffd257'], ['#c9bdff', '#fffefa']];
+  [[40, 1], [95, .8], [160, 1.15], [230, .9], [300, 1], [350, .75], [420, 1.1], [490, .85], [555, 1]].forEach(([x, s], i) => {
+    const [petal, eye] = petals[i % 5], y = ground(x) + 2, top = f1(y - 16 * s);
+    flowers[i % 3] += `<path class="stem" d="M${x} ${f1(y)}q-2 ${f1(-8 * s)} 0 ${f1(-16 * s)}"/><g class="petals" fill="${petal}">${[0, 72, 144, 216, 288].map(a =>
+      `<ellipse cx="${x}" cy="${f1(top - 4 * s)}" rx="${f1(2.6 * s)}" ry="${f1(4.2 * s)}" transform="rotate(${a} ${x} ${top})"/>`).join('')}</g><circle cx="${x}" cy="${top}" r="${f1(2.4 * s)}" fill="${eye}"/>`;
+  });
+  const sway = (cls, groups) => groups.map((g, i) => `<g class="${cls}" style="--d:${i * .7}s">${copies(g)}</g>`).join('');
+  const meadow = `${hill('h1', 168, 52)}${hill('h2', 182, 40)}
   <g class="plane"><g class="bob"><path class="trail" d="M-14 6C-50 22-80-8-120 8S-180 14-200 4"/><path class="wing" d="M34 0L-12-14-3 2z"/><path class="fold" d="M34 0L-3 2-6 15z"/></g></g>
-  ${hill('h3', 196, 30)}
-</svg>`;
+  <g class="front">${hill('h3', 196, 30)}${sway('blade', grass)}${sway('flower', flowers)}</g>`;
+
+  const wave = (cls, y, h) => `<path class="wave ${cls}" d="M-600 ${y}${`q37.5 ${-h} 75 0`.repeat(24)}"/>`;
+  const beach = `<rect class="sea" y="132" width="1200" height="80"/>${wave('w1', 140, 5)}${wave('w2', 156, 6)}
+  <g class="nearer"><g class="boat"><g class="bob"><path class="hull" d="M-30 0H30L20 12H-20z"/><path class="mast" d="M0 0V-46"/><path class="sail" d="M2-44L26-4H2z"/><path class="sail2" d="M-2-38L-20-4H-2z"/></g></g></g>
+  ${wave('w3', 172, 5)}<path class="sand" d="M0 186Q300 172 600 184T1200 180V212H0Z"/>
+  <path class="gull g1" d="M0 0q6-6 12 0q6-6 12 0"/><path class="gull g2" d="M0 0q5-5 10 0q5-5 10 0"/>
+  ${palm(905, 1, 0)}${palm(965, .78, 1.3)}
+  <g class="shells"><circle cx="760" cy="196" r="2.5"/><circle cx="1040" cy="200" r="2"/><circle cx="1150" cy="194" r="2.5"/></g>`;
+
+  // city: each row of buildings ends exactly at 600, so the repeat has no seam
+  const buildings = (base, minW, minH, addW, addH, gap) => {
+    const list = [];
+    for (let x = 0; x < 600;) { let w = minW + rnd() * addW; if (600 - x - w < minW) w = 600 - x; list.push([x, w - gap, minH + rnd() * addH]); x += w; }
+    return list.map(([x, w, h]) => [x, base - h, w, h]);
+  };
+  const block = ([x, y, w, h]) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="3"/>`;
+  seed = 5;
+  const back = buildings(192, 34, 56, 36, 60, 4), front = buildings(192, 46, 40, 40, 55, 12);
+  let windows = '';
+  for (const [x, y, w] of front) for (let wy = y + 8; wy < 184; wy += 12) for (let wx = x + 6; wx < x + w - 8; wx += 11) windows += `<rect x="${f1(wx)}" y="${f1(wy)}" width="5" height="6" rx="1"${rnd() < .35 ? ' class="lit"' : ''}/>`;
+  const wheels = x => `<circle cx="${-x}" cy="-1" r="4.5" class="tyre"/><circle cx="${x}" cy="-1" r="4.5" class="tyre"/>`;
+  const city = `<g class="skyb">${copies(back.map(block).join(''))}</g>
+  <g class="skyf">${copies(`<g class="bld">${front.map(block).join('')}</g><g class="wins">${windows}</g>`)}</g>
+  <g class="tower"><path d="M1000 192V96h10v96z"/><path d="M996 96h18l-9-34z"/><circle cx="1005" cy="62" r="3" class="beacon"/></g>
+  <rect class="road" y="192" width="1200" height="20"/><path class="lane" d="M0 202H1200"/>
+  <g class="car car1"><rect x="-22" y="-14" width="44" height="12" rx="5"/><rect x="-12" y="-22" width="24" height="10" rx="4"/>${wheels(12)}</g>
+  <g class="car car2"><rect x="-34" y="-20" width="68" height="18" rx="5"/>${wheels(20)}</g>`;
+
+  const house = (x, s, wall) => `<g class="house" transform="translate(${x} 182) scale(${s})"><path class="stilt" d="M-24 0v14M-8 0v14M8 0v14M24 0v14"/><rect x="-30" y="-24" width="60" height="26" rx="2" fill="${wall}"/><path class="roof" d="M-38-22L0-48L38-22z"/><rect class="door" x="-6" y="-16" width="12" height="18"/><rect class="pane" x="12" y="-16" width="10" height="9"/><rect class="pane" x="-22" y="-16" width="10" height="9"/><path class="stairs" d="M-6 2l-10 12"/></g>`;
+  const village = `${hill('v1', 160, 40)}${hill('v2', 178, 18)}
+  <g class="nearer">${palm(620, .8, .4)}${house(720, 1, '#e8c39e')}${house(840, .85, '#f0d4b0')}${palm(930, .95, 1.1)}${palm(1150, .7, 2)}</g>
+  ${hill('v3', 192, 12)}<path class="paddy" d="${[0, 1, 2, 3, 4].map(i => `M0 ${194 + i * 4}Q600 ${190 + i * 4} 1200 ${194 + i * 4}`).join('')}"/>
+  <g class="kitespot"><g class="wau"><path class="string" d="M0 18Q-40 80-120 150"/><path class="wtail" d="M-22-10Q0-2 22-10L14-6H-14z"/><path class="wbody" d="M0-26L14-6L0 4L-14-6z"/><path class="wtail2" d="M0 4L-6 18H6z"/></g></g>
+  <g class="fflies">${[[640, 150], [700, 170], [780, 160], [880, 175], [990, 150], [1080, 168], [1170, 155]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" style="--n:${i}"/>`).join('')}</g>`;
+
+  const svg = inner => `<svg class="scene" viewBox="0 0 1200 210" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">${sky}${inner}</svg>`;
+  return {   // name, colours for the button in Settings, picture
+    meadow: ['Meadow', ['#b9aef6', '#f7bfa3', '#cfe86a'], svg(meadow)],
+    beach: ['Beach', ['#9fd3e8', '#fffefa', '#f6dcae'], svg(beach)],
+    city: ['City', ['#cfc6f6', '#ada3ec', '#8c86b3'], svg(city)],
+    village: ['Village', ['#b5644a', '#e8c39e', '#b5dc4e'], svg(village)],
+  };
+})();
+const sceneName = () => Object.hasOwn(SCENES, state.settings.scene) ? state.settings.scene : 'meadow';
+const dayPart = h => h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : h >= 18 && h < 20 ? 'evening' : 'night';
 
 /* ---------- views ---------- */
 const views = {
@@ -319,8 +384,8 @@ const views = {
     const cheer = !ts.length ? (inYear(now()) ? 'A fresh page today. What would make it a good day?' : 'A fresh year is waiting. What would make it a good one?')
       : left ? `You have ${left} to-do${left > 1 ? 's' : ''} left ${when}. One step at a time.` : `Every to-do ${inYear(now()) ? 'for today' : when} is done. Well done.`;
     return `<div class="grid dash">
-      <section class="welcome ${hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 18 ? 'afternoon' : 'evening'}" style="--at:-${Math.round(performance.now())}ms">
-        ${SCENE}
+      <section class="welcome ${dayPart(hr)} sc-${sceneName()}" style="--at:-${Math.round(performance.now())}ms">
+        ${SCENES[sceneName()][2]}
         <p class="wkick">${hello}${nm ? ',' : ''}</p>
         <h2 class="wname">${nm ? `Welcome, ${esc(nm)}` : 'Welcome back'}</h2>
         <p class="wsub">${cheer}</p>
@@ -575,6 +640,9 @@ const views = {
     const pal = Object.entries(PALETTES).map(([k, [name, cols]]) => `
       <button class="palopt ${state.settings.palette === k ? 'on' : ''}" data-act="palette" data-p="${k}">
         <span class="strip">${cols.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${name}</b></button>`).join('');
+    const scenes = Object.entries(SCENES).map(([k, [name, cols]]) => `
+      <button class="palopt ${sceneName() === k ? 'on' : ''}" data-act="scene" data-s="${k}" aria-pressed="${sceneName() === k}">
+        <span class="strip">${cols.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${name}</b></button>`).join('');
     let sync;
     if (!cloud.on) sync = `<p>Your planner is saved in this browser only. To keep it safe for years and use it on your phone and computer, add your Firebase keys to <code>config.js</code>. The README has the steps.</p>`;
     else if (!cloud.user) sync = `<form class="form" id="signInForm"><p>Sign in with the account you added in Firebase.</p>
@@ -586,6 +654,7 @@ const views = {
     return `<div class="grid">
       <section class="card"><div class="head"><h2>Your name</h2></div>
         <input data-f="uname" value="${esc(userName())}" placeholder="Your name" aria-label="Your name for the welcome message" autocomplete="given-name" style="max-width:520px"></section>
+      <section class="card"><div class="head"><h2>Welcome scene</h2><span class="muted small">Changes with the time of day</span></div><div class="pal">${scenes}</div></section>
       <section class="card"><div class="head"><h2>Colours</h2></div><div class="pal">${pal}</div></section>
       <section class="card"><div class="head"><h2>Cloud saving</h2></div>${sync}</section>
       <section class="card"><div class="head"><h2>Backup</h2></div>
@@ -734,6 +803,7 @@ const actions = {
   editEntry: d => { const e = state.journal.find(x => x.id === d.id); if (e) e.done = false; },
   doneEntry: d => { const e = state.journal.find(x => x.id === d.id); if (e) e.done = true; },
   delEntry: d => { ask('Delete this journal entry?', [['Delete entry', () => { state.journal = state.journal.filter(x => x.id !== d.id); }]]); return 'wait'; },
+  scene: d => { state.settings.scene = d.s; },
   palette: d => { state.settings.palette = d.p; applyPalette(); },
   signIn: async () => {
     const email = $('#email').value.trim(), password = $('#password').value, msg = $('#authMsg');
