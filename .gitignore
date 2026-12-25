@@ -1,0 +1,6 @@
+firebase.txt
+*.zip
+supabase.sql
+node_modules/
+.DS_Store
+Thumbs.db
