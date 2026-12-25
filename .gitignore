@@ -4,3 +4,4 @@ supabase.sql
 node_modules/
 .DS_Store
 Thumbs.db
+planner-2027-backup-*
