@@ -256,6 +256,21 @@ function miniMonth(m) {
   return `<a class="mini" href="#month-${m}"><h3>${MONTHS[m - 1]}</h3><div class="g">${cells}</div></a>`;
 }
 
+/* ---------- the moving landscape behind the welcome message ----------
+   Drawn here, moved in style.css. The hills repeat every 600 units, so they can slide for ever. */
+const hill = (cls, y, h) => `<path class="hill ${cls}" d="M-600 ${y}${[0, 1, 2, 3].map(() => `q150 ${-h} 300 0t300 0`).join('')}V240H-600Z"/>`;
+const puff = (cls, y, s) => `<g class="cloud ${cls}"><path transform="translate(0 ${y}) scale(${s})" d="M20 40a18 18 0 0 1 4-35.5a26 26 0 0 1 48-4a20 20 0 0 1 32 12a14 14 0 0 1 0 27.5z"/></g>`;
+const SCENE = `<svg class="scene" viewBox="0 0 1200 210" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+  <g class="stars">${[[560, 34, 2], [650, 78, 1.5], [720, 26, 2.5], [800, 62, 1.5], [870, 24, 2], [930, 88, 2], [985, 40, 1.5], [1130, 30, 2], [1165, 96, 2.5], [1010, 108, 1.5]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="--n:${i}"/>`).join('')}
+    <path class="shoot" d="M0 0L-70 -26"/></g>
+  <g class="sky"><g class="sun"><circle class="rays" cx="1070" cy="66" r="46"/><circle cx="1070" cy="66" r="32"/></g>
+  <path class="moon" d="M1078 32a36 36 0 1 0 30 54a30 30 0 0 1-30-54z"/></g>
+  ${puff('c1', 22, 1)}${puff('c2', 66, .7)}${puff('c3', 12, .55)}
+  ${hill('h1', 168, 52)}${hill('h2', 182, 40)}
+  <g class="plane"><g class="bob"><path class="trail" d="M-14 6C-50 22-80-8-120 8S-180 14-200 4"/><path class="wing" d="M34 0L-12-14-3 2z"/><path class="fold" d="M34 0L-3 2-6 15z"/></g></g>
+  ${hill('h3', 196, 30)}
+</svg>`;
+
 /* ---------- views ---------- */
 const views = {
   dashboard() {
@@ -304,7 +319,8 @@ const views = {
     const cheer = !ts.length ? (inYear(now()) ? 'A fresh page today. What would make it a good day?' : 'A fresh year is waiting. What would make it a good one?')
       : left ? `You have ${left} to-do${left > 1 ? 's' : ''} left ${when}. One step at a time.` : `Every to-do ${inYear(now()) ? 'for today' : when} is done. Well done.`;
     return `<div class="grid dash">
-      <section class="welcome" style="animation-delay:-${Math.round(performance.now() % 18000)}ms">
+      <section class="welcome ${hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 18 ? 'afternoon' : 'evening'}" style="--at:-${Math.round(performance.now())}ms">
+        ${SCENE}
         <p class="wkick">${hello}${nm ? ',' : ''}</p>
         <h2 class="wname">${nm ? `Welcome, ${esc(nm)}` : 'Welcome back'}</h2>
         <p class="wsub">${cheer}</p>

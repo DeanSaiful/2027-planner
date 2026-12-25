@@ -225,8 +225,29 @@ input[type=range]{width:100%;accent-color:var(--acc-ink);height:30px}
   .nav a{transition:background-color .25s,color .25s}
   @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   #main.enter{animation:viewIn .4s cubic-bezier(.2,.7,.3,1) backwards}
-  @keyframes welcomeBg{0%{background-position:0% 50%}100%{background-position:100% 50%}}
-  .welcome{animation:welcomeBg 9s ease-in-out infinite alternate}
+  /* welcome scene. --at keeps everything where it was when the page redraws */
+  @keyframes slide{to{transform:translateX(600px)}}
+  .h1{animation:slide 60s linear var(--at) infinite}
+  .h2{animation:slide 38s linear var(--at) infinite}
+  .h3{animation:slide 24s linear var(--at) infinite}
+  @keyframes drift{from{transform:translateX(-140px)}to{transform:translateX(1240px)}}
+  .c1{animation:drift 48s linear calc(var(--at) - 34s) infinite}
+  .c2{animation:drift 66s linear calc(var(--at) - 26s) infinite}
+  .c3{animation:drift 80s linear calc(var(--at) - 56s) infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .rays{animation:spin 24s linear var(--at) infinite}
+  @keyframes rock{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+  .moon{animation:rock 5s ease-in-out var(--at) infinite alternate}
+  @keyframes twinkle{from{opacity:.25;transform:scale(.7)}to{opacity:1;transform:scale(1.5)}}
+  .stars circle{animation:twinkle 1.6s ease-in-out calc(var(--at) - var(--n) * .37s) infinite alternate}
+  @keyframes shoot{0%{transform:translate(640px,-10px);opacity:0}2%{opacity:1}11%{transform:translate(960px,109px);opacity:0}100%{transform:translate(960px,109px);opacity:0}}
+  .shoot{animation:shoot 9s linear calc(var(--at) - 6s) infinite}
+  @keyframes fly{0%{transform:translate(-60px,150px) rotate(-9deg)}35%{transform:translate(500px,112px) rotate(-7deg)}60%{transform:translate(860px,88px) rotate(4deg)}80%{transform:translate(1120px,104px) rotate(-8deg)}100%{transform:translate(1480px,30px) rotate(-14deg)}}
+  .plane{animation:fly 17s linear calc(var(--at) - 8s) infinite}
+  @keyframes bob{from{transform:translateY(-5px) rotate(-3deg)}to{transform:translateY(6px) rotate(3deg)}}
+  .bob{animation:bob 1.7s ease-in-out var(--at) infinite alternate}
+  @keyframes dash{to{stroke-dashoffset:28}}
+  .trail{animation:dash 1.2s linear infinite}
 }
 
 /* Journal tab: warm paper look on this page only */
@@ -322,7 +343,23 @@ input[type=file]::file-selector-button:hover{background:var(--acc);color:var(--o
 @supports(padding:env(safe-area-inset-bottom)){main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}}
 
 /* welcome banner */
-.welcome{background:linear-gradient(120deg,var(--lav),var(--peach),var(--lav),var(--peach));background-size:300% 300%;border-radius:var(--r);padding:26px 24px;color:var(--on)}
+.welcome{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r);padding:26px 24px 74px;color:var(--on);background:linear-gradient(#cfc6ff,var(--peach))}
+.welcome.morning{background:linear-gradient(#ffeec2,var(--peach))}
+.welcome.afternoon{background:linear-gradient(#d3e4ff,#f3efff)}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.h1{fill:#b9aef6}.h2{fill:#f7bfa3}.h3{fill:#cfe86a}
+.cloud{fill:#fffefa;opacity:.85}
+.c1{transform:translateX(840px)}.c2{transform:translateX(400px)}.c3{transform:translateX(960px)}   /* where things rest when motion is off */
+.plane{transform:translate(800px,100px)}
+.wing{fill:#fffefa}.fold{fill:#a99dff}
+.trail{fill:none;stroke:#fffefa;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:6 8}
+.sun{fill:#ffd257}
+.rays{fill:none;stroke:#ffd257;stroke-width:9;stroke-dasharray:4 20.08;transform-origin:1070px 66px}
+.moon{fill:#fff3bf;transform-origin:1070px 66px}
+.stars circle{fill:#fffefa;transform-box:fill-box;transform-origin:center}
+.shoot{fill:none;stroke:#fffefa;stroke-width:3;stroke-linecap:round;opacity:0}
+.evening .sun,.morning .moon,.afternoon .moon,.morning .stars,.afternoon .stars{display:none}
+@media(max-width:600px){.sky{transform:translate(567px,-4px) scale(.55)}}   /* small and in the corner, clear of the name */
 .wkick{margin:0;font-weight:600;opacity:.75}
 .wname{margin:4px 0 6px;font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:800;overflow-wrap:anywhere}
 .wsub{margin:0;opacity:.85}
