@@ -1,7 +1,7 @@
 /* Opens the planner offline. Your entries are not kept here: they live in local storage and Firestore.
    Planner files: newest from the network, saved copy when offline or slow.
    Fonts and the Firebase scripts: saved copy first. Everything else, Firebase API calls included, is left alone. */
-const FILES = 'planner-files-v5', LIBS = 'planner-libs-v1';
+const FILES = 'planner-files-v6', LIBS = 'planner-libs-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'scenes.js', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const shellUrls = new Set(SHELL.map(p => new URL(p, self.registration.scope).href));
 const isLib = u => u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com' || (u.host === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'));

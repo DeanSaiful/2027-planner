@@ -255,9 +255,10 @@ const movable = k => { const to = moveTo(k); if (!to) return []; const there = r
 /* ---------- goals you can measure, and project progress ----------
    A goal may have target, now and unit, like 10000, 3500 and RM. One without a target is only done or not done. */
 const num = v => Math.max(0, parseFloat(String(v).replace(/[^\d.]/g, '')) || 0);
+const dayCount = n => `${n} day${n === 1 ? '' : 's'}`;
 const nice = n => (+n || 0).toLocaleString('en-MY', { maximumFractionDigits: 2 });
-const goalPct = g => g.done ? 100 : g.target ? Math.min(100, Math.floor((g.now || 0) / g.target * 100)) : 0;
-const allGoalsPct = gs => gs.length ? Math.round(gs.reduce((n, g) => n + goalPct(g), 0) / gs.length) : 0;
+const goalPct = g => g.done ? 100 : g.target ? Math.min(100, Math.floor((g.now || 0) * 100 / g.target + 1e-9)) : 0;   // 29 of 100 is 29%, not 28.999
+const allGoalsPct = gs => gs.length ? Math.floor(gs.reduce((n, g) => n + goalPct(g), 0) / gs.length) : 0;
 function goalText(g) {
   const u = (g.unit || '').trim(), money = /^(rm|myr|usd|sgd|[$€£¥])$/i.test(u);
   return money ? `${u}${nice(g.now)} of ${u}${nice(g.target)}` : `${nice(g.now)} of ${nice(g.target)}${u ? ` ${u}` : ''}`;
@@ -271,7 +272,8 @@ function settleGoal(g) {
   if (there && !g.done) { g.done = g.auto = true; toast('Goal reached. Well done.'); }
   else if (!there && g.done && g.auto) { g.done = false; delete g.auto; toast(''); }
 }
-const projPct = p => p.tasks?.length ? Math.round(p.tasks.filter(t => t.done).length / p.tasks.length * 100) : p.progress | 0;
+/* Percentages round down, so 100% always means finished. */
+const projPct = p => p.status === 'Done' ? 100 : p.tasks?.length ? Math.floor(p.tasks.filter(t => t.done).length * 100 / p.tasks.length) : p.progress | 0;
 const nextStep = p => p.next || p.tasks?.find(t => !t.done)?.text || '';
 
 /* ---------- changing the text of a to-do, goal, habit or project task ---------- */
@@ -311,7 +313,7 @@ function todoList(k, opts = {}) {
   const lis = todosFor(k).map(t => `
     <li class="item ${t.done ? 'done' : ''}">
       <button class="check" data-act="toggleTodo" data-d="${k}" data-id="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="Done: ${esc(t.text)}"></button>
-      ${label('todo', t.id, t.text, k, t.freq ? `<span class="rept">${FREQ[t.freq]}</span>` : '')}
+      ${label('todo', t.id, t.text, k, t.freq ? ` <span class="rept">${FREQ[t.freq]}</span>` : '')}
       <button class="icon" data-act="delTodo" data-d="${k}" data-id="${esc(t.id)}" aria-label="Delete: ${esc(t.text)}">×</button>
     </li>`).join('');
   const n = movable(k).length, to = moveTo(k), where = to === todayKey() ? 'today' : k === todayKey() ? 'tomorrow' : 'the next day';
@@ -353,7 +355,13 @@ function welcomeBanner(cheer) {
       </section>`;
 }
 /* The light changes by itself while the page is open. All of it hangs on one class, so nothing is redrawn and typing is not disturbed. */
+let dayNow = todayKey();
 function setLight() {
+  if (todayKey() !== dayNow) {                              // left open past midnight: move on to the new day
+    dayNow = todayKey();
+    if (view.name === 'journal' && !pageEntry()) turnTo(key(focusDate()));
+    refresh();
+  }
   const part = dayPart(now().getHours());
   document.querySelectorAll('.welcome,.scenepic').forEach(el => {
     const was = ['morning', 'afternoon', 'evening', 'night'].find(p => el.classList.contains(p));
@@ -388,7 +396,7 @@ const views = {
     const pct = allGoalsPct(state.goals);
     const ts = todosFor(fk), left = ts.filter(t => !t.done).length;
     const hDone = state.habits.filter(h => state.ticks[h.id]?.[fk]).length;
-    const hDue = state.habits.filter(h => state.ticks[h.id]?.[fk] || !weekly(h) || weekCount(h, wn) < h.per).length;   // a met weekly target is a rest day
+    const hDue = state.habits.filter(h => state.ticks[h.id]?.[fk] || !weekly(h) || weekCount(h, wn) < weekGoal(h, wn)).length;   // a met weekly target is a rest day
     const active = state.projects.filter(p => p.status !== 'Done');
     const mn = fd.getMonth() + 1, mo = state.months[mn] || {}, wk = state.weeks[weekKey(wn)] || {};
     const tile = (href, c, label, big, sub) => `<a class="hcard" href="${href}" style="--c:${c}"><b>${label}</b><div class="big">${big}</div><div class="small">${sub}</div></a>`;
@@ -403,7 +411,7 @@ const views = {
       <label><span class="muted small"><b>${weekName(wn)} focus</b></span><input data-f="weekFocus" data-w="${wn}" value="${esc(wk.focus)}" placeholder="One thing for this week"></label>`;
     const ticks = state.habits.map(h => {
       const on = state.ticks[h.id]?.[fk];
-      return `<button class="ht ${on ? 'on' : ''}" style="--c:${h.color}" data-act="tick" data-h="${h.id}" data-d="${fk}" aria-pressed="${!!on}">${esc(h.name)}${weekly(h) ? ` <span class="wk">${weekCount(h, wn)}/${h.per}</span>` : ''}</button>`;
+      return `<button class="ht ${on ? 'on' : ''}" style="--c:${h.color}" data-act="tick" data-h="${h.id}" data-d="${fk}" aria-pressed="${!!on}">${esc(h.name)}${weekly(h) ? ` <span class="wk">${weekCount(h, wn)}/${weekGoal(h, wn)}</span>` : ''}</button>`;
     }).join('');
     const goals = state.goals.slice(0, 4).map(g => `
       <li class="item goal ${g.done ? 'done' : ''}">
@@ -442,12 +450,12 @@ const views = {
             ${tk !== fk ? `<div class="muted small" style="margin:-4px 0 8px">${longDate(parse(tk))}</div>` : ''}${todoList(tk)}</section>
           <section class="card"><div class="head"><h2>Habits</h2><a href="#habits" class="small">See the tracker</a></div>
             ${ticks ? `<div class="hticks">${ticks}</div>` : '<p class="empty">No habits yet. <a href="#habits">Start your first habit</a></p>'}</section>
+          <section class="card later"><div class="head"><h2>Coming up</h2><span class="muted small">Next 7 days</span></div><div class="dups">${ups}</div></section>
         </div>
         <div class="stack-col">
           <section class="card"><div class="head"><h2>Goals</h2><a href="#year" class="small">All goals</a></div>
             ${gTotal ? `<div class="bar" role="img" aria-label="${pct}% of the way through your goals"><i style="width:${pct}%"></i></div>
             <ul class="list" style="margin-top:12px">${goals}</ul>` : '<p class="empty">No goals yet. <a href="#year">Add your first goal</a></p>'}</section>
-          <section class="card"><div class="head"><h2>Coming up</h2><span class="muted small">Next 7 days</span></div><div class="dups">${ups}</div></section>
           <section class="card"><div class="head"><h2>Projects</h2><a href="#projects" class="small">All projects</a></div><div class="dprojs">${projs}</div></section>
         </div>
       </div>
@@ -506,14 +514,14 @@ const views = {
       if (!out && (has || hol)) agenda += `<button class="dup" data-act="openDay" data-d="${k}"><b>${DOW[dow(dt)]} ${dt.getDate()}</b><span class="small">${hol ? `<span class="holname">${esc(hol)}</span>` : ''}${ts.map(t => `<span class="${t.done ? 'struck' : ''}">${esc(t.text)}</span>`).join('')}${note ? `<span class="muted">${esc(note)}</span>` : ''}</span></button>`;
       cells += inYear(dt)
         ? `<button class="day ${out ? 'out' : ''} ${k === tk ? 'today' : ''} ${has ? 'has' : ''} ${hol ? 'hol' : ''}" data-act="openDay" data-d="${k}" aria-label="${esc(label)}">
-            <span class="n">${dt.getDate()}</span>${hol ? `<span class="hn">${esc(hol)}</span>` : ''}${shown}${more > 0 ? `<span class="more">+${more} more</span>` : ''}
+            <span class="n">${dt.getDate()}</span>${hol ? `<span class="hn">${esc(hol).replace("Replacement", "Replace&shy;ment")}</span>` : ''}${shown}${more > 0 ? `<span class="more">+${more} more</span>` : ''}
             ${note ? `<span class="nt">${esc(note)}</span>` : ''}</button>`
         : `<div class="day out"><span class="n">${dt.getDate()}</span></div>`;
     }
     const mo = state.months[m] || {};
     return `<section class="card monthcard">
       <div class="head">${pager(m > 1 ? `month-${m - 1}` : '', `${MONTHS[m - 1]} ${YEAR}`, m < 12 ? `month-${m + 1}` : '')}
-        <a class="btn ghost" href="#week-${weekOf(first)}">Week view</a></div>
+        <a class="btn ghost" href="#week-${weekOf(m === focusDate().getMonth() + 1 ? focusDate() : first)}">Week view</a></div>
       <label class="word"><span class="muted small"><b>Focus for ${MONTHS[m - 1]}</b></span>
         <input data-f="monthFocus" data-m="${m}" value="${esc(mo.focus)}" placeholder="What matters most this month?"></label>
       <div class="mgrid">${cells}</div>
@@ -546,9 +554,9 @@ const views = {
         <label class="word"><span class="muted small"><b>This week's focus</b></span>
           <input data-f="weekFocus" data-w="${n}" value="${esc(wk.focus)}" placeholder="One thing that would make this week a win"></label>
       </section>
-      <div class="wdays">${days}</div>
-      <section class="card"><h2 style="margin-bottom:10px">Notes for the week</h2>
-        <textarea data-f="weekNotes" data-w="${n}" placeholder="Ideas, wins, things to remember">${esc(wk.notes)}</textarea></section>
+      <div class="weekbox"><div class="wdays">${days}
+        <section class="card wnotes"><h2>Notes for the week</h2>
+          <textarea data-f="weekNotes" data-w="${n}" aria-label="Notes for the week" placeholder="Ideas, wins, things to remember">${esc(wk.notes)}</textarea></section></div></div>
     </div>`;
   },
 
@@ -563,14 +571,14 @@ const views = {
         const k = key(new Date(YEAR, m - 1, i + 1)), on = !!t[k]; if (on) count++;
         return `<td><button class="tick ${on ? 'on' : ''} ${k === tk ? 'today' : ''}" style="--c:${h.color}" data-act="tick" data-h="${h.id}" data-d="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} on ${k}"></button></td>`;
       }).join('');
-      return `<tr><td class="name"><div class="hname"><span class="dot" style="background:${h.color}"></span>${label('habit', h.id, h.name)}</div></td>${cells}<td class="stat">${weekly(h) ? `${count} days` : `${count}/${n}`}</td>
+      return `<tr><td class="name"><div class="hname"><span class="dot" style="background:${h.color}"></span>${label('habit', h.id, h.name)}</div></td>${cells}<td class="stat">${weekly(h) ? dayCount(count) : `${count}/${n}`}</td>
         <td><button class="icon" data-act="delHabit" data-id="${h.id}" aria-label="Delete habit">×</button></td></tr>`;
     }).join('');
     const sums = state.habits.map(h => {
       const s = streaks(h), w = weekly(h);
       return `<div class="hcard" style="--c:${h.color}"><b>${esc(h.name)}</b><div class="big">${s.cur}</div>
-        <div class="small">${w ? 'week' : 'day'} streak now · best ${s.best} · ${s.total} days this year</div>
-        <div class="hper"><select data-f="habit" data-id="${esc(h.id)}" data-k="per" data-rerender="1" aria-label="How often: ${esc(h.name)}">${perOptions(h.per)}</select>${w ? `<span class="small"><b>${s.week} of ${h.per}</b> this week</span>` : ''}</div></div>`;
+        <div class="small">${w ? 'week' : 'day'} streak now · best ${s.best} · ${dayCount(s.total)} this year</div>
+        <div class="hper"><select data-f="habit" data-id="${esc(h.id)}" data-k="per" data-rerender="1" aria-label="How often: ${esc(h.name)}">${perOptions(h.per)}</select>${w ? `<span class="small"><b>${s.week} of ${s.goal}</b> this week</span>` : ''}</div></div>`;
     }).join('');
     return `<div class="grid hgrid">
       ${sums ? `<div class="hsum">${sums}</div>` : ''}
@@ -607,12 +615,13 @@ const views = {
           <rect x="${x}" y="${H - hv}" width="${w}" height="${hv}" rx="5" fill="${fill}"><title>${MONTHS[i]}: ${back ? `${val} of ${tot} done` : val}</title></rect>
           ${(back ? tot : val) ? `<text x="${x + w / 2}" y="${H - Math.max(hb, hv) - 5}" text-anchor="middle" class="cv">${back ? `<tspan x="${x + w / 2}" dy="-1.1em">${val}</tspan><tspan x="${x + w / 2}" dy="1.1em">of ${tot}</tspan>` : val}</text>` : ''}
           <text x="${x + w / 2}" y="${H + 18}" text-anchor="middle" class="cl">${MONTHS[i].slice(0, 3)}</text>`;
-      }).join('')}<line x1="${P}" x2="${W - P}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>`;
+      }).join('')}<line x1="${P}" x2="${W - P}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>
+      <div class="mrows">${vals.map((v, i) => !(back ? v.total : v) ? '' : back ? hbar(MONTHS[i], v.done, v.total, fill) : hbar(MONTHS[i], v, max, fill, String(v))).join('') || '<p class="empty">Nothing yet.</p>'}</div>`;   // phones get rows, the chart is too small to read there
     };
     const hbar = (label, done, total, c, text) => `<div class="hrow"><span class="hl" title="${esc(label)}">${esc(label)}</span>
       <div class="bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%;background:${c}"></i></div><span class="muted small">${text || `${done}/${total}`}</span></div>`;
-    const tiles = [['To-dos done', `${tDone}/${tAll}`, PASTELS[3]], ['Goals done', `${gDone}/${state.goals.length}`, PASTELS[0]], ['Habit ticks', ticksAll, PASTELS[2]], ['Journal entries', state.journal.length, PASTELS[1]]]
-      .map(([l, v, c]) => `<div class="hcard" style="--c:${c}"><b>${l}</b><div class="big">${v}</div></div>`).join('');
+    const tiles = [['To-dos done', `${tDone}/${tAll}`, PASTELS[3]], ['Goals done', `${gDone}/${state.goals.length}`, PASTELS[0]], ['Habit ticks', ticksAll, PASTELS[2]], ['Journal entries', state.journal.filter(e => e.text?.trim()).length, PASTELS[1]]]
+      .map(([l, v, c]) => `<div class="hcard" style="--c:${c};--n:${String(v).length}"><b>${l}</b><div class="big">${v}</div></div>`).join('');
     return `<div class="grid">
       <section class="card"><div class="head" style="margin-bottom:4px"><h2>Your 2027 at a glance</h2></div>
         <p class="muted small" style="margin:0">Charts update as you tick to-dos, habits, goals and projects.</p></section>
@@ -620,7 +629,7 @@ const views = {
       <section class="card"><div class="head"><h2>To-dos by month</h2><span class="muted small">Dark = done, light = planned</span></div>${bars('To-dos by month', perMonth, 'var(--acc)', true)}</section>
       <section class="card"><div class="head"><h2>Habit ticks by month</h2><span class="muted small">All habits added up</span></div>${bars('Habit ticks by month', habitMonth, '#9ccf3d', false)}</section>
       <div class="cols">
-        <section class="card"><div class="head"><h2>Goals by area</h2></div>${areas.length ? areas.map(x => hbar(x.a, x.pct, 100, AREAS[x.a], `${x.done}/${x.total}`)).join('') : '<p class="empty">Add goals on the Year page to see them here.</p>'}</section>
+        <section class="card"><div class="head"><h2>Goals by area</h2></div>${areas.length ? areas.map(x => hbar(x.a, x.pct, 100, AREAS[x.a], `${x.pct}% · ${x.done}/${x.total}`)).join('') : '<p class="empty">Add goals on the Year page to see them here.</p>'}</section>
         <section class="card"><div class="head"><h2>Projects</h2></div>${state.projects.length ? state.projects.map(p => hbar(p.name, projPct(p), 100, STATUS[p.status] || PASTELS[0], `${projPct(p)}%`)).join('') : '<p class="empty">No projects yet.</p>'}</section>
       </div>
     </div>`;
@@ -633,13 +642,12 @@ const views = {
         <div class="prow"><input class="pname" data-f="proj" data-id="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Project name">
           <button class="icon" data-act="delProj" data-id="${p.id}" aria-label="Delete project">×</button></div>
         <div class="prow"><select data-f="proj" data-id="${p.id}" data-k="status" data-rerender="1" aria-label="Status" style="width:auto">
-          ${Object.keys(STATUS).map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-          <span class="chip" style="background:${STATUS[p.status]}">${esc(p.status)}</span></div>
-        ${p.tasks?.length ? `<div><div class="prow"><label style="flex:1">Progress</label><span class="muted small">${p.tasks.filter(t => t.done).length} of ${p.tasks.length} tasks</span><span class="pct">${projPct(p)}%</span></div>
+          ${Object.keys(STATUS).map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        ${p.tasks?.length || p.status === 'Done' ? `<div class="pprog"><div class="prow"><span class="plabel">Progress</span><span class="muted small">${p.status === 'Done' ? 'Marked done' : `${p.tasks.filter(t => t.done).length} of ${p.tasks.length} tasks`}</span><span class="pct">${projPct(p)}%</span></div>
           <div class="bar" role="img" aria-label="${projPct(p)}% done"><i style="width:${projPct(p)}%"></i></div></div>`
         : `<div><label for="pr-${p.id}">Progress</label>
           <div class="prow"><input type="range" id="pr-${p.id}" min="0" max="100" step="5" value="${p.progress | 0}" data-f="proj" data-id="${p.id}" data-k="progress"><span class="pct" id="pct-${p.id}">${p.progress | 0}%</span></div></div>`}
-        <div><label>Tasks</label>
+        <div><span class="plabel">Tasks</span>
           <ul class="list">${(p.tasks || []).map(t => `<li class="item ${t.done ? 'done' : ''}"><button class="check" data-act="toggleTask" data-d="${esc(p.id)}" data-id="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="Done: ${esc(t.text)}"></button>
             ${label('task', t.id, t.text, p.id)}<button class="icon" data-act="delTask" data-d="${esc(p.id)}" data-id="${esc(t.id)}" aria-label="Delete: ${esc(t.text)}">×</button></li>`).join('')}</ul>
           <input data-add="task" data-d="${esc(p.id)}" enterkeyhint="done" placeholder="Add a task and press Enter" aria-label="New task for ${esc(p.name)}" style="margin-top:6px"></div>
@@ -678,7 +686,7 @@ const views = {
       </section>
       <section class="card jwrite">
         <div class="head"><h2 class="jh">${page.date === today ? (inYear(now()) ? 'Write today' : 'First page of 2027') : 'Write about this day'}</h2>
-          <input type="date" value="${page.date}" data-act-change="turnPage" aria-label="Entry date" style="width:auto"></div>
+          <input type="date" min="${YEAR}-01-01" max="${YEAR}-12-31" value="${page.date}" data-act-change="turnPage" aria-label="Entry date" style="width:auto"></div>
         <p class="muted small" style="margin:-6px 0 10px">${longDate(parse(page.date))}</p>
         <textarea class="jpage" data-f="page" data-id="${open?.id || ''}" aria-label="Journal entry for ${longDate(parse(page.date))}" placeholder="Write how the day went. A sentence is enough.">${esc(open?.text)}</textarea>
         <div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted small">Saved as you type</span><button class="btn" data-act="donePage">Done</button></div>
@@ -695,7 +703,8 @@ const views = {
       <button class="palopt sceneopt ${sceneName() === k ? 'on' : ''}" data-act="scene" data-s="${k}" aria-pressed="${sceneName() === k}">
         <span class="scenepic ${dayPart(now().getHours())}">${PLANNER_SCENES.html(k, `t${k}`, false)}</span><b>${name}</b></button>`).join('');
     let sync;
-    if (!cloud.on) sync = `<p>Your planner is saved in this browser only. To keep it safe for years and use it on your phone and computer, add your Firebase keys to <code>config.js</code>. The README has the steps.</p>`;
+    if (!cloud.on && FCFG.apiKey) sync = '<p>Not connected to the cloud right now. Your changes are saved on this device and will sync once you are connected.</p>';
+    else if (!cloud.on) sync = `<p>Your planner is saved in this browser only. To keep it safe for years and use it on your phone and computer, add your Firebase keys to <code>config.js</code>. The README has the steps.</p>`;
     else if (!cloud.user) sync = `<form class="form" id="signInForm"><p>Sign in with the account you added in Firebase.</p>
         <input type="email" id="email" autocomplete="email" placeholder="you@example.com" aria-label="Email">
         <input type="password" id="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
@@ -710,7 +719,7 @@ const views = {
         <div class="pal scenes" role="group" aria-labelledby="sceneLabel">${scenes}</div>
         <label class="wmove"><input type="checkbox" data-act-change="sceneMove" ${state.settings.still ? '' : 'checked'}>Move the background</label></section>
       <section class="card"><div class="head"><h2>Public holidays</h2></div>
-        <select data-act-change="region" aria-label="Your state, for public holidays" style="max-width:520px"><option value="">National holidays only</option>${Object.entries(REGIONS).map(([k, n]) => `<option value="${k}" ${state.settings.region === k ? 'selected' : ''}>${n}</option>`).join('')}</select></section>
+        <select data-act-change="region" class="region" aria-label="Your state, for public holidays"><option value="">National holidays only</option>${Object.entries(REGIONS).map(([k, n]) => `<option value="${k}" ${state.settings.region === k ? 'selected' : ''}>${n}</option>`).join('')}</select></section>
       <section class="card"><div class="head"><h2>Colours</h2></div><div class="pal">${pal}</div></section>
       <section class="card"><div class="head"><h2>Cloud saving</h2></div>${sync}</section>
       <section class="card"><div class="head"><h2>Backup</h2></div>
@@ -732,6 +741,7 @@ const views = {
 
 /* A habit is for every day, or for a number of days a week (per, 1 to 6). Those count streaks in weeks, so rest days are fine. */
 const weekly = h => h.per > 0 && h.per < 7;
+const weekGoal = (h, n) => Math.min(h.per, [...Array(7)].filter((_, i) => inYear(addDays(weekStart(n), i))).length);   // the first and last week are only partly in 2027
 const weekCount = (h, n) => [...Array(7)].filter((_, i) => state.ticks[h.id]?.[key(addDays(weekStart(n), i))]).length;
 const perOptions = per => [7, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === (per || 7) ? 'selected' : ''}>${n === 7 ? 'Every day' : n === 1 ? 'Once a week' : `${n} times a week`}</option>`).join('');
 function streaks(h) {
@@ -739,10 +749,10 @@ function streaks(h) {
   const last = new Date(YEAR, 11, 31);
   let best = 0, run = 0, cur = 0, d = inYear(now()) ? now() : now() > last ? last : null;
   if (weekly(h)) {
-    const met = n => n >= FIRST_WEEK && weekCount(h, n) >= h.per;
+    const met = n => n >= FIRST_WEEK && weekCount(h, n) >= weekGoal(h, n);
     for (let n = FIRST_WEEK; n <= LAST_WEEK; n++) { run = met(n) ? run + 1 : 0; best = Math.max(best, run); }
     if (d) { let n = weekOf(d); if (!met(n)) n--; while (met(n)) { cur++; n--; } }                 // this week may still be on its way
-    return { cur, best, total, week: d ? weekCount(h, weekOf(d)) : 0 };
+    return { cur, best, total, week: d ? weekCount(h, weekOf(d)) : 0, goal: d ? weekGoal(h, weekOf(d)) : h.per };
   }
   for (let x = new Date(YEAR, 0, 1); inYear(x); x = addDays(x, 1)) { if (t[key(x)]) { run++; best = Math.max(best, run); } else run = 0; }
   if (d) { if (!t[key(d)]) d = addDays(d, -1); while (inYear(d) && t[key(d)]) { cur++; d = addDays(d, -1); } }
@@ -758,7 +768,7 @@ function openDay(k) {
     <textarea data-f="dayNote" data-d="${k}" placeholder="Anything to remember about this day">${esc(state.notes[k])}</textarea>
     <div class="row" style="margin-top:12px;justify-content:space-between"><a href="#week-${weekOf(dt)}" data-act="closeModal">Open this week</a><button class="btn" data-act="closeModal">Done</button></div>`;
   modal.open = k;
-  $('#modal').hidden = false;
+  showModal(true);
   $('#sheet input')?.focus();
 }
 /* ---------- goal sheet: target and progress ---------- */
@@ -776,7 +786,7 @@ function openGoal(id) {
       <label><span class="small"><b>Area</b></span><select data-f="goal" data-id="${esc(id)}" data-k="area">${Object.keys(AREAS).map(a => `<option ${a === g.area ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
     <div class="row" style="margin-top:16px;justify-content:space-between"><span class="muted small">${g.target ? 'Empty the target to stop tracking.' : ''}</span><button class="btn" data-act="closeModal">Done</button></div>`;
   modal.open = null; modal.goal = id; modal.was = `${g.now || 0}/${g.target || 0}`;
-  $('#modal').hidden = false;
+  showModal(true);
   ($('#goalPlus') || $('#sheet input')).focus();
 }
 /* Numbers are settled when the sheet closes, not while a target is half typed. */
@@ -785,13 +795,19 @@ function leaveGoal() {
   modal.goal = modal.was = null;
   if (g && `${g.now || 0}/${g.target || 0}` !== was) { settleGoal(g); save(); }
 }
+function showModal(on) {
+  $('#modal').hidden = !on;
+  document.querySelectorAll('.top,#tabs,#main').forEach(el => { el.inert = on; });
+  document.documentElement.classList.toggle('locked', on);
+}
 const modal = { open: null, confirm: null, back: null, goal: null, was: null };
 function closeModal() {
-  const back = modal.confirm ? modal.back : null, goal = modal.goal;
+  const back = modal.confirm ? modal.back : null, goal = modal.goal, day = modal.open;
   leaveGoal();
-  $('#modal').hidden = true; modal.open = modal.confirm = modal.back = null;
+  showModal(false); modal.open = modal.confirm = modal.back = null;
   render();
   if (goal) document.querySelector(`[data-act=openGoal][data-id="${CSS.escape(goal)}"]`)?.focus({ preventScroll: true });
+  if (day) document.querySelector(`[data-act=openDay][data-d="${day}"]`)?.focus({ preventScroll: true });
   if (back) openDay(back);                                  // a question asked from a day goes back to that day
 }
 /* choices: [[button label, what it does], …]. With word set, that word must be typed before the button works. */
@@ -800,7 +816,7 @@ function ask(text, choices, note = "This can't be undone, unless you have a back
   $('#sheet').innerHTML = `<h2 style="margin-bottom:10px">${esc(text)}</h2><p class="muted">${esc(note)}</p>
     ${word ? `<label class="word"><span class="small"><b>Type ${word} to confirm</b></span><input id="confirmWord" data-word="${word}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>` : ''}
     <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="closeModal">Cancel</button>${choices.map(([label], i) => `<button class="btn danger" data-act="confirmYes" data-i="${i}" ${word ? 'disabled' : ''}>${esc(label)}</button>`).join('')}</div>`;
-  $('#modal').hidden = false;
+  showModal(true);
   ($('#confirmWord') || $('#sheet .btn')).focus();
 }
 
@@ -809,9 +825,9 @@ const view = { name: 'dashboard', arg: 0 };
 let dashDay = null;
 function route() {
   const [name, arg] = (location.hash.slice(1) || 'dashboard').split('-');
-  view.name = views[name] ? name : 'dashboard';
+  view.name = Object.hasOwn(views, name) ? name : 'dashboard';
   view.arg = /^\d+$/.test(arg) ? +arg : undefined;
-  if (!$('#modal').hidden) { leaveGoal(); $('#modal').hidden = true; modal.open = modal.confirm = modal.back = null; }
+  if (!$('#modal').hidden) { leaveGoal(); showModal(false); modal.open = modal.confirm = modal.back = null; }
   editing = null;
   turnTo(key(focusDate()));
   render();
@@ -831,10 +847,15 @@ function draw(html) {
 }
 let drawn = null;
 function render() {
+  const half = drawn === location.hash ? [...document.querySelectorAll('[data-add]')].filter(el => el.value).map(el => [el.dataset, el.value, el.nextElementSibling?.value, !!el.closest('#sheet')]) : [];
   if (modal.open) { $('#dayTodos').innerHTML = todoList(modal.open); }
   const spot = location.hash, left = spot === drawn ? $('#main .scroll')?.scrollLeft : undefined;
   draw(views[view.name](view.arg));
   drawn = spot;
+  for (const [d, v, pick, inSheet] of half) {                       // what was typed but not added yet
+    const el = [...document.querySelectorAll(`[data-add="${d.add}"]`)].find(x => x.dataset.d === d.d && !!x.closest('#sheet') === inSheet); if (!el) continue;
+    el.value = v; if (el.nextElementSibling?.matches('select')) el.nextElementSibling.value = pick;
+  }
   const box = $('#main .scroll');                          // the habit table opens at today and stays put after a tick
   if (box) { const td = box.querySelector('.tick.today')?.closest('td'); box.scrollLeft = left ?? (td ? td.offsetLeft - box.querySelector('td.name').offsetWidth - 70 : 0); }
   document.querySelectorAll('#nav a, #tabs a').forEach(a => { const on = a.dataset.v === view.name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -903,8 +924,8 @@ const actions = {
   toggleGoal: d => { const g = state.goals.find(x => x.id === d.id); if (g) { g.done = !g.done; delete g.auto; } },
   openGoal: d => { openGoal(d.id); return 'wait'; },
   addProgress: d => {
-    const g = state.goals.find(x => x.id === d.id), n = num($('#goalPlus').value);
-    if (g && n) { g.now = Math.round(((g.now || 0) + n) * 100) / 100; settleGoal(g); save(); render(); openGoal(g.id); } else $('#goalPlus').focus();
+    const g = state.goals.find(x => x.id === d.id), v = $('#goalPlus').value, n = /^\s*[-−]/.test(v) ? -num(v) : num(v);   // -5 takes 5 off
+    if (g && n) { g.now = Math.max(0, Math.round(((g.now || 0) + n) * 100) / 100); settleGoal(g); save(); render(); openGoal(g.id); } else $('#goalPlus').focus();
     return 'wait';
   },
   delGoal: d => removeWithUndo(() => state.goals, d.id, () => { state.goals = state.goals.filter(x => x.id !== d.id); }),
@@ -926,12 +947,12 @@ const actions = {
   closeModal: () => { closeModal(); return 'wait'; },
   confirmYes: d => {
     const fn = modal.confirm?.[d.i], back = modal.back;
-    $('#modal').hidden = true; modal.confirm = modal.back = null;
+    showModal(false); modal.confirm = modal.back = null;
     if (fn) { fn(); save(); }
     render(); if (back) openDay(back);
     return 'wait';
   },
-turnPage: (d, el) => { if (!el.value) return; turnTo(el.value); render(); },
+  turnPage: (d, el) => { if (!el.value || !inYear(parse(el.value))) return; turnTo(el.value); render(); },
   donePage: () => {
     if (!pageEntry()?.text.trim()) { $('.jpage')?.focus(); return 'wait'; }
     pageEntry().done = true; turnTo(page.date, true); toast('Added to your journal');
@@ -1012,7 +1033,7 @@ function add(kind, el, d = el?.dataset || {}) {
   }
   if (kind === 'task') { const p = state.projects.find(x => x.id === d.d); if (p) (p.tasks ||= []).push({ id: uid(), text, done: false }); }
   if (kind === 'goal') state.goals.push({ id: uid(), text, area: $('#goalArea')?.value || 'Personal', done: false });
-  if (kind === 'habit') state.habits.push({ id: uid(), name: text, color: PASTELS[state.habits.length % PASTELS.length], per: +$('#habitPer')?.value || 7 });
+  if (kind === 'habit') state.habits.push({ id: uid(), name: text, color: PASTELS.find(c => !state.habits.some(h => h.color === c)) || PASTELS[state.habits.length % PASTELS.length], per: +$('#habitPer')?.value || 7 });
   if (kind === 'proj') state.projects.push({ id: uid(), name: text, status: 'Idea', next: '', progress: 0, notes: '' });
   el.value = '';
 }
@@ -1081,7 +1102,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset?.actChange) actions[el.dataset.actChange]?.(el.dataset, el);
-  else if (el.dataset?.rerender) render();
+  else if (el.dataset?.rerender) { const { f, id, k } = el.dataset; render(); document.querySelector(`[data-f="${f}"][data-id="${CSS.escape(id)}"][data-k="${k}"]`)?.focus({ preventScroll: true }); }
 });
 document.addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', route);

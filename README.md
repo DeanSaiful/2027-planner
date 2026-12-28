@@ -28,7 +28,6 @@ To-dos can repeat daily, on weekdays or weekly, and unfinished ones can be moved
 | `firestore.rules` | The privacy rules to paste into Firestore |
 | `manifest.webmanifest`, `icons/` | Name and icons for the installed app |
 | `sw.js` | Lets the planner open offline |
-| `firebase.json`, `.firebaserc` | Firebase Hosting settings |
 | `old-colours.md` | The old colour palette, for reference |
 
 ## How saving works
@@ -62,16 +61,9 @@ python -m http.server
 
 Then open http://localhost:8000. Opening `index.html` straight from the file system works for local storage, but not for sign-in, installing or offline use.
 
-## Deploy to Firebase Hosting
+## Deploy
 
-Run these in this folder. Needs Node.js; nothing is installed globally.
-
-```
-npx firebase-tools@latest login
-npx firebase-tools@latest deploy --only hosting --project planner-saifuldean
-```
-
-The planner is then at https://planner-saifuldean.web.app. `--only hosting` leaves the database, its rules and sign-in settings alone.
+The planner is hosted on Vercel at https://2027-planner-xi.vercel.app. Every push to `main` on GitHub publishes it by itself, so there is no command to run. Firebase is used only for sign-in and saving.
 
 Each address has its own local storage, so before the first visit make sure the old address shows **Synced**, then sign in at the new one to bring your planner across.
 
