@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My 2027 planner</title>
 <meta name="theme-color" content="#e4e0ff">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,8 +35,16 @@
   </div>
 </header>
 <div class="menu-shade" id="menuShade" aria-hidden="true"></div>
+<nav class="tabs" id="tabs" aria-label="Main pages">
+  <a href="#dashboard" data-v="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Today</a>
+  <a href="#week" data-v="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Week</a>
+  <a href="#habits" data-v="habits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>Habits</a>
+  <a href="#journal" data-v="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6zM6 4v16M10 9h5M10 13h5"/></svg>Journal</a>
+  <button type="button" id="moreBtn" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>More</button>
+</nav>
 <main id="main"><p class="loading">Opening your planner…</p></main>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Planner"></div></div>
+<div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

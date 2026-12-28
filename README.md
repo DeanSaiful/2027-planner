@@ -5,11 +5,11 @@ A click-and-type planner for 2027, in plain HTML, CSS and JavaScript. No build s
 **Pages**
 
 - **Dashboard:** the day's to-dos and habits, month and week focus you can type into, and what is coming up.
-- **Year:** word of the year, yearly goals by area with a progress bar, today's to-dos, and all 12 months at a glance.
-- **Month:** a calendar for each month with a monthly focus. Tap a day to add to-dos and a note. Malaysian national holidays are marked (state holidays are not).
+- **Year:** word of the year, yearly goals by area, each with an optional target to fill up (RM3,500 of RM10,000), today's to-dos, and all 12 months at a glance.
+- **Month:** a calendar for each month with a monthly focus. Tap a day to add to-dos and a note. Malaysian national holidays and their replacement days are marked. Choose your state in Settings to add its own.
 - **Week:** every week that touches 2027, Monday to Sunday, with ISO week numbers (Week 1 starts 4 January; 1 to 3 January are in Week 53 of 2026), with to-dos per day, habit ticks per day, a weekly focus and notes.
-- **Habits:** add habits, tick each day, see this month's count, your current streak and your best streak.
-- **Projects:** side projects with status (Idea, Planning, Building, Paused, Done), progress, next step and notes.
+- **Habits:** add habits for every day or a number of times a week, tick each day, see this month's count, your current streak and your best streak.
+- **Projects:** side projects with status (Idea, Planning, Building, Paused, Done), a task list that works out the progress, next step and notes.
 - **Journal:** dated entries. To show the Read the journal button, put the live address in `JOURNAL_URL` near the top of `app.js`.
 - **Stats:** charts of to-dos, habit ticks, goals and projects. Repeating to-dos count up to today.
 - **Settings:** your name and scene (meadow, beach, city, village) for the welcome banner, colour choice (lavender, peach, mint, sky, rose), Firebase sign-in, backup download, copy and restore.
@@ -78,5 +78,5 @@ Each address has its own local storage, so before the first visit make sure the 
 
 ## Ideas for later
 
-- A 2028 planner: in a copy of this folder, change `YEAR` and the three `LS_` names at the top of `app.js`, the `HOLIDAYS` list and the texts that say 2027. Firestore already keeps each year in its own document.
+- A 2028 planner: in a copy of this folder, change `YEAR` and the three `LS_` names at the top of `app.js`, the `HOLIDAY_LIST` list and the texts that say 2027. Firestore already keeps each year in its own document.
 - Change the habit and status colours in the `PASTELS`, `AREAS` and `STATUS` lists near the top of `app.js`.
