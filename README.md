@@ -12,7 +12,7 @@ A click-and-type planner for 2027, in plain HTML, CSS and JavaScript. No build s
 - **Projects:** side projects with status (Idea, Planning, Building, Paused, Done), a task list that works out the progress, next step and notes.
 - **Journal:** dated entries. To show the Read the journal button, put the live address in `JOURNAL_URL` near the top of `app.js`.
 - **Stats:** charts of to-dos, habit ticks, goals and projects. Repeating to-dos count up to today.
-- **Settings:** your name and scene (meadow, beach, city, village) for the welcome banner, colour choice (lavender, peach, mint, sky, rose), Firebase sign-in, backup download, copy and restore.
+- **Settings:** the welcome banner (your name, a meadow, beach, city or village background, and whether it moves), colour choice (lavender, peach, mint, sky, rose), Firebase sign-in, backup download, copy and restore.
 
 To-dos can repeat daily, on weekdays or weekly, and unfinished ones can be moved to the next day.
 
@@ -23,6 +23,7 @@ To-dos can repeat daily, on weekdays or weekly, and unfinished ones can be moved
 | `index.html` | The page shell and navigation |
 | `style.css` | All styling. Colours are the variables at the top |
 | `app.js` | Everything else: pages, saving, Firebase sync |
+| `scenes.js` | Draws the pictures in the welcome banner. Their light and movement are in `style.css` |
 | `config.js` | Your Firebase web app keys go here |
 | `firestore.rules` | The privacy rules to paste into Firestore |
 | `manifest.webmanifest`, `icons/` | Name and icons for the installed app |

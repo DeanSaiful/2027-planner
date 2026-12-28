@@ -12,7 +12,8 @@
       "**/*.txt",
       "**/*.sql",
       "**/*.log",
-      "**/*backup*"
+      "**/*backup*",
+      "screenshots/**"
     ],
     "headers": [
       {
