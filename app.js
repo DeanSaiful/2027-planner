@@ -740,15 +740,19 @@ let waiting = false;
 const typing = () => document.activeElement?.matches?.('input:not([type=date]):not([type=file]):not([type=range]),textarea');
 function refresh() { if (typing()) waiting = true; else { waiting = false; render(); } }
 addEventListener('focusout', () => { if (waiting) setTimeout(() => { if (waiting) refresh(); }, 400); });
+let menuY = 0;                                              // where the page was when the menu opened
 function setMenu(open) {
   const top = document.querySelector('.top'), btn = $('#menuBtn');
   if (!top || !btn) return;
   top.classList.toggle('open', open);
+  menuY = scrollY;
   btn.setAttribute('aria-expanded', String(open));
   btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
 }
 $('#menuBtn')?.addEventListener('click', () => setMenu(!document.querySelector('.top').classList.contains('open')));
 $('#menuShade')?.addEventListener('click', () => setMenu(false));
+$('#menuShade')?.addEventListener('touchmove', () => setMenu(false), { passive: true });   // a swipe on a page too short to scroll
+addEventListener('scroll', () => { if (document.querySelector('.top.open') && Math.abs(scrollY - menuY) > 8) setMenu(false); }, { passive: true });
 addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 function applyPalette() { document.documentElement.dataset.pal = state.settings.palette || 'lavender'; }
 
