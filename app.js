@@ -886,8 +886,8 @@ function render() {
   const box = $('#main .scroll');                          // the habit table opens at today and stays put after a tick
   if (box) { const td = box.querySelector('.tick.today')?.closest('td'); box.scrollLeft = left ?? (td ? td.offsetLeft - box.querySelector('td.name').offsetWidth - 70 : 0); }
   document.querySelectorAll('#nav a, #tabs a').forEach(a => { const on = a.dataset.v === view.name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  const cur = document.querySelector(`#nav a[data-v="${view.name}"]`), lab = $('#menuLabel');
-  if (lab && cur) lab.textContent = cur.textContent;
+  const cur = document.querySelector(`#nav a[data-v="${view.name}"]`);
+  $('#moreBtn')?.classList.toggle('on', !document.querySelector(`#tabs a[data-v="${view.name}"]`));   // on a page that is only in More
   document.title = `${cur?.textContent || 'Dashboard'} · My 2027 planner`;
   setMenu(false);
 }
@@ -905,17 +905,12 @@ addEventListener('focusout', e => {                                       // lea
 });
 addEventListener('focusout', () => { if (waiting) setTimeout(() => { if (waiting) refresh(); }, 400); });
 let menuY = 0;                                              // where the page was when the menu opened
-function setMenu(open, up = false) {                         // up: opened from the bar at the bottom of the phone
-  const top = document.querySelector('.top'), btn = $('#menuBtn');
-  if (!top || !btn) return;
-  top.classList.toggle('open', open); top.classList.toggle('up', open && up);
-  $('#moreBtn')?.setAttribute('aria-expanded', String(open && up));
+function setMenu(open) {
+  document.querySelector('.top')?.classList.toggle('open', open);
+  $('#moreBtn')?.setAttribute('aria-expanded', String(open));
   menuY = scrollY;
-  btn.setAttribute('aria-expanded', String(open));
-  btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
 }
-$('#menuBtn')?.addEventListener('click', () => setMenu(!document.querySelector('.top').classList.contains('open')));
-$('#moreBtn')?.addEventListener('click', () => setMenu(!document.querySelector('.top').classList.contains('open'), true));
+$('#moreBtn')?.addEventListener('click', () => setMenu(!document.querySelector('.top').classList.contains('open')));
 $('#menuShade')?.addEventListener('click', () => setMenu(false));
 $('#menuShade')?.addEventListener('touchmove', () => setMenu(false), { passive: true });   // a swipe on a page too short to scroll
 addEventListener('scroll', () => { if (document.querySelector('.top.open') && Math.abs(scrollY - menuY) > 8) setMenu(false); }, { passive: true });

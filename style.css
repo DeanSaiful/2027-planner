@@ -50,18 +50,14 @@ html{scroll-padding-top:90px}
 .nav a.on{background:var(--acc);color:var(--on)}
 .sync{font-size:13px;font-weight:700;color:var(--muted);background:var(--card);padding:6px 12px;border-radius:999px}
 .sync.ok{color:#22795a}.sync.warn{color:#b2502c}
-/* menu button: only on small screens */
-.menu-btn{display:none;align-items:center;gap:10px;min-height:44px;padding:8px 16px 8px 12px;border:0;border-radius:999px;background:var(--card);color:var(--ink);font-weight:800}
-.bars{display:grid;gap:4px;width:18px}.bars i{display:block;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}
-.top.open .bars i:nth-child(1){transform:translateY(6px) rotate(45deg)}.top.open .bars i:nth-child(2){opacity:0}.top.open .bars i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
-@media(max-width:760px){
+/* phone, upright or sideways: the menu opens from the bar at the bottom */
+@media(max-width:760px),(max-width:1099px) and (max-height:599px){
   .top-in{gap:10px 12px}
   .brandh{flex:1 1 auto}
-  .menu-btn{display:flex;order:3;flex:1 1 100%;justify-content:flex-start}
-  .sync{order:2;font-size:12px;padding:5px 10px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync{font-size:12px;padding:5px 10px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .top{overflow:visible;z-index:50}
   .top::before,.top::after{display:none}
-  .nav{position:absolute;left:14px;right:14px;top:calc(100% - 4px);z-index:60;display:none;max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -12px rgba(23,26,34,.35)}
+  .nav{position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:60;display:none;max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -12px rgba(23,26,34,.35)}
   .top.open .nav{display:grid}
   .nav a{display:flex;align-items:center;min-height:46px;padding:10px 16px;border-radius:12px;background:var(--bg);font-size:15px}
   .menu-shade{position:fixed;inset:0;z-index:40;background:rgba(23,26,34,.25);display:none}
@@ -69,17 +65,17 @@ html{scroll-padding-top:90px}
 }
 /* phone: the pages used most, in reach of the thumb */
 .tabs{display:none}
-@media(max-width:760px){
+@media(max-width:760px),(max-width:1099px) and (max-height:599px){
   .tabs{position:fixed;inset:auto 0 0;z-index:45;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 24px -18px rgba(23,26,34,.4)}
   .tabs :is(a,button){display:grid;justify-items:center;gap:2px;min-height:50px;padding:6px 2px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:12px;font-weight:700;line-height:1.2;text-decoration:none}
   .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .tabs a.on,.tabs button[aria-expanded=true]{background:var(--acc-soft);color:var(--acc-ink)}
-  .top.up .nav{position:fixed;top:auto;bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  .tabs .on,.tabs button[aria-expanded=true]{background:var(--acc-soft);color:var(--acc-ink)}
   body{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
   body .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
+@media(min-width:561px) and (max-width:1099px) and (max-height:599px){.nav{grid-template-columns:repeat(3,minmax(0,1fr))}}   /* sideways: wide and low */
 @media(orientation:landscape) and (max-height:599px){main,.top-in{padding-inline:max(20px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}}   /* clear of the notch */
-/* upright tablet: a slim menu on the left. The height rule leaves phones held sideways as they were */
+/* upright tablet: a slim menu on the left. The height rule keeps phones held sideways out of it */
 @media(min-width:761px) and (max-width:1099px) and (min-height:600px){
   body{padding-left:124px}
   .top{position:fixed;inset:0 auto 0 0;width:124px;border-bottom:0;border-right:1px solid var(--line)}
